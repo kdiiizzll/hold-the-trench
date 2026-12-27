@@ -1,6 +1,6 @@
 # Hold the trench
 
-A WW2 zombie trench defense game that runs in the browser. Send soldiers into three trenches, hold off 15 waves of undead Germans, and spend medals on upgrades between attacks. After wave 15 it carries on as an endless mode.
+A WW2 zombie trench defense game that runs in the browser. Send soldiers into three trenches, hold off 15 waves of undead Germans, and spend medals on upgrades between attacks. A boss who raises the dead arrives on waves 10 and 15. After wave 15 it carries on as an endless mode.
 
 ## Play
 
@@ -16,7 +16,7 @@ Download the repository and open `index.html` in a browser. There is nothing to 
 | `Q` / `E`, then click the field | Mortars / airstrike |
 | `Space` | Pause |
 | `F` | Game speed |
-| `M` | Sound on or off |
+| `M` | Sound on, music off, or all sound off |
 | `Esc` | Cancel aiming, or pause |
 | Left / right arrow keys, or drag | Look around on small screens |
 
@@ -26,9 +26,20 @@ Download the repository and open `index.html` in a browser. There is nothing to 
 - **Night woods:** soldiers can only shoot zombies that are close or lit up by a flare.
 - **Snowy village:** deep snow slows everyone, and some zombies come out of a ruined house behind the front trench.
 
+## Zombies to watch for
+
+- **Runners** (wave 3) are fast and weak.
+- **Bombers** (wave 4) explode. Shoot them early and the blast hits their friends.
+- **Diggers** (wave 5) tunnel under gunfire and come up at your trenches. Mortars and airstrikes hit them underground.
+- **Officers and gunners** (wave 6). Officers make nearby zombies faster, and gunners shoot back.
+- **Brutes** (wave 7) wear armor that stops most bullets.
+- **Howlers** (wave 8) scream, which makes zombies sprint and rattles your soldiers.
+- **Gas zombies** (wave 9) leave a poison cloud where they die.
+- **The Iron General** (waves 10 and 15, then every fifth wave) turns bodies back into zombies and gets faster at half health.
+
 ## Changing the game
 
-Everything is in `index.html`: the page, the drawing code, the sound and the rules. The main settings are near the top of the script:
+Everything is in `index.html`: the page, the drawing code, the sound, the music and the rules. The main settings are near the top of the script:
 
 | Name | What it holds |
 |---|---|
