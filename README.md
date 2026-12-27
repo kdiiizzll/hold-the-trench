@@ -54,4 +54,6 @@ Everything is in `index.html`: the page, the drawing code, the sound, the music 
 
 Each pose of a soldier or zombie is painted once by `bake()`, then reused, which keeps big waves smooth. The light, shadows, clouds and fog for each map are set just below `MAPS`. If the game runs slowly, `pace()` lowers the picture resolution by itself.
 
+Falls are posed by the key frames in `FALLS`, reloading by `reload()`, and the lean from a hit by a small spring in `tick()`. These only change how things look, never the outcome of a fight.
+
 Opening `index.html#dev` adds a `dev` object to the browser console for testing.
