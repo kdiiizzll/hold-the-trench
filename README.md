@@ -1,6 +1,6 @@
 # Hold the trench
 
-A WW2 zombie trench defense game that runs in the browser. Send soldiers into three trenches, hold off 15 waves of undead Germans, and spend medals on upgrades between attacks. A boss who raises the dead arrives on waves 10 and 15. After wave 15 it carries on as an endless mode.
+A WW2 zombie trench defense game that runs in the browser. Send soldiers into three trenches and hold off 15 waves of undead Germans. Each kind of zombie has a soldier who beats it, so you have to read the order of attack and call the right men in time. A boss who raises the dead arrives on waves 10 and 15. After wave 15 it carries on as an endless mode.
 
 ## Play
 
@@ -26,9 +26,27 @@ Download the repository and open `index.html` in a browser. There is nothing to 
 - **Night woods:** soldiers can only shoot zombies that are close or lit up by a flare.
 - **Snowy village:** deep snow slows everyone, and some zombies come out of a ruined house behind the front trench.
 
+## How a wave works
+
+1. Before each wave you see its order of attack: which zombies come first, second, third and so on.
+2. Call the soldier who beats each group before it arrives. The wrong soldiers do about a tenth of the damage.
+3. Supplies are tight, and each soldier type needs a few seconds before you can call it again, so you cannot fix a bad line-up at the last moment.
+4. After the wave your three best men stay. The others go back to camp and return half their cost, so every wave needs its own line-up.
+
+| Soldier | Beats |
+|---|---|
+| Rifleman | Shamblers, howlers, gas zombies |
+| Assault | Runners, diggers |
+| Gunner | Shamblers |
+| Sniper | Bombers, dead gunners, officers |
+| Bazooka | Brutes, the Iron General |
+| Medic | Heals the men around him |
+
+On Recruit, the card to call next is outlined in yellow.
+
 ## Zombies to watch for
 
-- **Runners** (wave 3) are fast and weak.
+- **Runners** (wave 1) are fast and weak.
 - **Bombers** (wave 4) explode. Shoot them early and the blast hits their friends.
 - **Diggers** (wave 5) tunnel under gunfire and come up at your trenches. Mortars and airstrikes hit them underground.
 - **Officers and gunners** (wave 6). Officers make nearby zombies faster, and gunners shoot back.
@@ -45,12 +63,13 @@ Everything is in `index.html`: the page, the drawing code, the sound, the music 
 |---|---|
 | `MEN` | Soldier stats and costs |
 | `FOE` | Zombie stats |
+| `VS`, `BEAT` | Which soldier beats which zombie |
 | `CALL` | Mortars and airstrike |
 | `UPS` | Upgrades for the whole army |
 | `SQ` | Upgrades for each soldier type |
 | `MAPS` | Trench positions, colours and special rules for each map |
 | `DIFF` | Difficulty levels |
-| `BAL` | Horde size, zombie health and speed, and income |
+| `BAL` | Horde size, zombie health and speed, income, and how much the wrong soldier does (`off`) |
 
 Each pose of a soldier or zombie is painted once by `bake()`, then reused, which keeps big waves smooth. The light, shadows, clouds and fog for each map are set just below `MAPS`. If the game runs slowly, `pace()` lowers the picture resolution by itself.
 
