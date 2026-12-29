@@ -18,6 +18,7 @@ Download the repository and open `index.html` in a browser. There is nothing to 
 | `F` | Game speed |
 | `M` | Sound on, music off, or all sound off |
 | `Esc` | Cancel aiming, or pause |
+| `N`, or the Next wave button | Send the next attack early |
 | Left / right arrow keys, or drag | Look around on small screens |
 
 ## Maps
@@ -31,7 +32,8 @@ Download the repository and open `index.html` in a browser. There is nothing to 
 1. Before each wave you see its order of attack: which zombies come first, second, third and so on.
 2. Call the soldier who beats each group before it arrives. The wrong soldiers do about a tenth of the damage.
 3. Supplies are tight, and each soldier type needs a few seconds before you can call it again, so you cannot fix a bad line-up at the last moment.
-4. Your men stay in their trenches between waves and patch up a little. If every trench is full, the next man you call replaces one of your most common type.
+4. Not in the mood to wait? **Next wave** brings the next group on right away and pays the supplies you would have earned meanwhile. Once every group is out, it starts the next wave on top of this one.
+5. Your men stay in their trenches between waves and patch up a little. If every trench is full, the next man you call replaces one of your most common type.
 
 | Soldier | Beats |
 |---|---|

@@ -30,6 +30,8 @@ p{margin:0}
 #hqm.low i{background:var(--red)}
 #next{position:absolute;top:74px;left:0;right:0;display:flex;justify-content:center;gap:6px;padding:0 8px;pointer-events:none}
 #next:empty{display:none}
+#rush{position:absolute;right:14px;top:130px;background:var(--paper);color:var(--deep);font-weight:700;display:none}#rush.on{display:block}#rush:hover{background:#fff}
+@media(max-width:800px){#rush{top:164px;right:8px}}
 .pu div::first-letter{text-transform:uppercase}
 .pu{display:flex;align-items:center;gap:7px;height:48px;padding:0 12px 0 4px;background:var(--deep);border-radius:4px;box-shadow:0 2px 0 #0005;line-height:1.1;font-weight:600;font-size:16px;opacity:.82}
 .pu canvas{width:44px;height:44px}
@@ -131,7 +133,7 @@ p{margin:0}
 .ft{position:sticky;bottom:-12px;z-index:2;background:var(--deep);box-shadow:0 18px 0 var(--deep);padding:10px 0 4px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 .hide{display:none!important}
 @media(max-width:640px){#next{top:60px;gap:4px;padding:0 6px}.pu{flex:0 1 auto;height:44px;padding:0 7px 0 0;gap:1px;font-size:14px;white-space:nowrap}.pu div{overflow:hidden;text-overflow:ellipsis}.pu canvas{flex:none;width:32px;height:32px}.pu:nth-child(n+4){display:none}#boss{top:112px}.ord{grid-template-columns:1fr}#top{gap:6px;padding:6px}.tag{padding:5px 9px}.tag b,.ib{font-size:15px;white-space:nowrap}.meter{max-width:18vw}.ib{padding:0 7px}#bar{justify-content:flex-start;padding:6px}.card{flex:none;width:74px;height:90px}#sup{width:72px}#ov.menu{background:linear-gradient(#23261aee 60%,#23261a88)}.ups{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
-@media(max-height:480px){.card{height:80px}.card canvas{top:-8px}#ov.mid{padding:54px 10px 100px}#msg{top:24%}#boss{top:6px;width:200px}#next{top:58px}.pu{height:36px}.pu canvas{width:32px;height:32px}#boss b{font-size:17px}}
+@media(max-height:480px){.card{height:80px}.card canvas{top:-8px}#ov.mid{padding:54px 10px 100px}#msg{top:24%}#boss{top:6px;width:200px}#next{top:58px}#rush{top:98px}.pu{height:36px}.pu canvas{width:32px;height:32px}#boss b{font-size:17px}}
 </style>
 </head>
 <body>
@@ -148,6 +150,7 @@ p{margin:0}
     <button class="ib" id="bpau" title="Pause (Space)">Pause</button>
   </div>
   <div id="next" aria-label="Order of attack"></div>
+  <button class="ib" id="rush" title="Send the next attack now (N)">Next wave</button>
   <div id="boss"><b>The Iron General</b><div class="meter"><i></i></div></div>
   <div id="msg" role="status"><h2></h2><p></p></div>
   <div id="ov"></div>
@@ -834,9 +837,16 @@ function begin(){G.wave++;G.queue=G.next||plan(G.wave);G.push=G.queue.p||[];G.ne
  const hint={1:'Runners come second. Get an assault trooper up before they do.',2:'New: machine gunner. Nothing clears a crowd of shamblers faster.',3:'Watch the order of attack at the top and call the right men early.',4:'New: sniper. He is the answer to bombers.',5:'New: bazooka. Diggers tunnel under your fire, so have assault troopers waiting.',6:'New: airstrike. Dead gunners shoot back. Snipers outrange them.',7:'Brutes! Have a bazooka in place before they arrive.',8:'Howlers whip the dead into a sprint. Riflemen drop them quickest.',9:'Gas zombies burst into poison. Riflemen stop them at a distance.',10:'The Iron General is coming. Save up for bazookas.',15:'The Iron General is back, with everything they have left.'}
 [G.wave];
  say(G.wave==LAST?'Final assault':'Wave '+G.wave,(hint||'Here they come.')+(G.wave==1&&viewW<W-150?' Drag the field to look around.':''),3.6);sfx('whistle');cards()}
+function reward(){const clean=!G.breach,got=BAL.med+(G.wave/4|0)+(clean?1:0);G.med+=got;G.sup+=BAL.bonus+G.wave*BAL.bonusw;G.next=plan(G.wave+1);G.got=got;G.clean=clean;save()}
+const income=()=>(BAL.inc+G.wave*BAL.incw)*(1+.18*G.up.supply)*DIFF[G.diff].inc;
+/* Next wave button: brings the next group on now and pays for the time skipped. With every group out, the next wave starts on top of this one */
+const canRush=()=>G.phase=='fight'&&(G.wave!=LAST||G.push.some(p=>p.t>G.t));
+function rush(){if(paused||!canRush()||performance.now()-(G.rushed||-999)<600)return;G.rushed=performance.now();const p=G.push.find(p=>p.t>G.t);
+ if(p){const at=p.t,d=at-G.t,pay=Math.round(d*income());for(const l of [G.queue,G.push])for(const e of l)if(e.t>=at)e.t-=d;G.queue.sort((a,b)=>a.t-b.t);G.sup+=pay;say('','Sent early. +'+pay+' supplies');sfx('whistle');return}
+ reward();const cds={...G.cds},left=G.queue.map(e=>({...e,t:Math.max(0,e.t-G.t)}));begin();Object.assign(G.cds,cds);G.queue=[...left,...G.queue].sort((a,b)=>a.t-b.t);G.total=G.queue.length+G.foes.length}
 function cleared(){
- const clean=!G.breach,got=BAL.med+(G.wave/4|0)+(clean?1:0);G.med+=got;G.slow=.9;G.phase='shop';setAim(null);for(const k in MEN)G.cds[k]=0;for(const u of G.men)u.hp=Math.min(u.max,u.hp+u.max*.4);
- G.sup+=BAL.bonus+G.wave*BAL.bonusw;G.next=plan(G.wave+1);prepare();G.got=got;G.clean=clean;save();sfx('medal');setTimeout(()=>{if(G.phase=='shop')show(G.wave==LAST?'win':'shop')},calm?0:1100)}
+ G.slow=.9;G.phase='shop';setAim(null);for(const k in MEN)G.cds[k]=0;for(const u of G.men)u.hp=Math.min(u.max,u.hp+u.max*.4);
+ reward();prepare();sfx('medal');setTimeout(()=>{if(G.phase=='shop')show(G.wave==LAST?'win':'shop')},calm?0:1100)}
 function lose(){if(G.phase!='fight')return;G.phase='over';setAim(null);const p=store.get(PREF)||{};store.set(PREF,best(p,G.wave));for(let i=0;i<6;i++)setTimeout(()=>blast(R(20,150),R(680,800),90),i*170);setTimeout(()=>show('over'),1500)}
 const bestOf=(p,id)=>p.bests?.[id]||(id=='field'&&p.best)||0,best=(p,w)=>({...p,bests:{...p.bests,[mapId]:Math.max(bestOf(p,mapId),w)}});
 function save(){const g=G;store.set(SAVE,{v:1,wave:g.wave,sup:g.sup,hq:g.hq,hqMax:g.hqMax,map:mapId,up:g.up,sq:g.sq,med:g.med,diff:g.diff,rally:g.rally,next:g.next&&{q:g.next.map(e=>[+e.t.toFixed(2),e.k]),p:g.next.p},kills:g.kills,lost:g.lost,men:g.men.filter(u=>!u.dead).map(u=>[u.type,u.tr,u.kills])});const p=store.get(PREF)||{};store.set(PREF,best(p,g.wave))}
@@ -847,7 +857,7 @@ function resume(){const s=store.get(SAVE);if(!s||s.v!=1)return start();setMap(s.
 /* ---------- simulation ---------- */
 function step(dt){
  for(const k in G.cds)if(G.phase=='fight')G.cds[k]=Math.max(0,G.cds[k]-dt);
- if(G.phase=='fight'){G.t+=dt;G.sup+=dt*(BAL.inc+G.wave*BAL.incw)*(1+.18*G.up.supply)*DIFF[G.diff].inc;while(G.queue.length&&G.queue[0].t<=G.t){spawn(G.queue.shift().k)}}
+ if(G.phase=='fight'){G.t+=dt;G.sup+=dt*income();while(G.queue.length&&G.queue[0].t<=G.t){spawn(G.queue.shift().k)}}
  look(dt);if(G.phase=='fight'&&G.wave==1&&M.tip&&!G.tip&&G.t>5){G.tip=1;say('',M.tip,4)}
  const chiefs=G.foes.filter(f=>f.type=='boss');
  for(const u of G.foes){if(u.dead)continue;u.led=u.type!='boss'&&chiefs.some(b=>Math.abs(b.x-u.x)<170);tick(u,dt);foe(u,dt);if(G.phase=='over')break}
@@ -985,7 +995,7 @@ let row='';function strip(){ /* now and next, along the top */
  const o=$('#next'),l=G.phase=='fight'?G.push:[],i=l.findLastIndex(p=>p.t<=G.t),show=l.slice(Math.max(0,i),Math.max(0,i)+4),key=G.phase+G.wave+'/'+i+'/'+show.length;
  if(key!=row){row=key;o.innerHTML=show.map(p=>`<div class="pu"><canvas width="96" height="96"></canvas><div>${p.n>1?p.n+' ':''}${p.n>1?FOE[p.k].n:FOE[p.k].one.replace('the ','')}<small></small></div></div>`).join('');[...o.children].forEach((e,j)=>mug(e.firstChild,show[j].k));if(i>=0&&show.length){sfx('tick')}}
  let tip=null;[...o.children].forEach((e,j)=>{const d=show[j].t-G.t;e.classList.toggle('now',d<=0);e.classList.toggle('soon',d>0&&d<8);txt(e.querySelector('small'),d<=0?'Now':'in '+Math.ceil(d)+' s');if(d>-3&&!tip)tip=BEAT[show[j].k].find(k=>G.wave>=MEN[k].wave)});return tip}
-function hud(){const tip=strip();
+function hud(){const tip=strip();$('#rush').classList.toggle('on',canRush());
  const w=G.wave+(G.phase=='shop'?1:0);txt($('#sup b'),''+Math.floor(G.sup));
  for(const k in MEN){const b=$('#c-'+k),D=MEN[k],lock=w<D.wave;b.classList.toggle('lock',lock);b.classList.toggle('poor',!lock&&G.sup<D.cost);b.classList.toggle('tip',G.diff==0&&tip==k);txt(b.querySelector('small'),lock?'Wave '+D.wave:''+D.cost);b.querySelector('.cd').style.transform=`scaleY(${(G.cds[k]||0)/D.wait})`}
  for(const k in CALL){const b=$('#c-'+k),C=CALL[k],lock=w<C.wave;b.classList.toggle('lock',lock);b.classList.toggle('poor',!lock&&(G.sup<C.cost||G.phase!='fight'));b.classList.toggle('sel',aim==k);txt(b.querySelector('small'),lock?'Wave '+C.wave:G.cds[k]>0?Math.ceil(G.cds[k])+'s':''+C.cost);b.querySelector('.cd').style.transform=`scaleY(${G.cds[k]/C.cd})`}
@@ -1007,7 +1017,7 @@ function show(v){
   <div class="row"><button class="btn" data-a="new">New battle</button>${s&&s.v==1?`<button class="btn q" data-a="load">Continue ${(MAPS[s.map]||MAPS.field).n}, wave ${s.wave+1}</button>`:''}</div>
   <p class="how">Click a trench flag to choose where new men go. The arrows beside it move a whole squad.</p></div>`;for(const c of o.querySelectorAll('[data-t]'))c.getContext('2d').drawImage(thumb(c.dataset.t),0,0)}
  else if(v=='shop')shop();
- else if(v=='pause')o.innerHTML=`<div class="sheet" style="width:min(440px,100%)"><h2 style="font-size:40px">Paused</h2><p style="margin-top:10px">Keys 1 to 6 send soldiers. Q calls mortars, E calls the airstrike. F changes the speed, Esc cancels aiming.</p><ul class="guide">${Object.keys(MEN).map(k=>`<li><b>${MEN[k].n}</b><span>${k=='medic'?'heals the men around him':'beats '+Object.keys(BEAT).filter(f=>BEAT[f].includes(k)).map(f=>FOE[f].boss?FOE[f].one:FOE[f].n).join(', ')}</span></li>`).join('')}</ul><div class="row"><button class="btn" data-a="go">Back to battle</button><button class="btn q" data-a="menu">Main menu</button></div></div>`;
+ else if(v=='pause')o.innerHTML=`<div class="sheet" style="width:min(440px,100%)"><h2 style="font-size:40px">Paused</h2><p style="margin-top:10px">Keys 1 to 6 send soldiers. Q calls mortars, E calls the airstrike. F changes the speed, N sends the next attack early, Esc cancels aiming.</p><ul class="guide">${Object.keys(MEN).map(k=>`<li><b>${MEN[k].n}</b><span>${k=='medic'?'heals the men around him':'beats '+Object.keys(BEAT).filter(f=>BEAT[f].includes(k)).map(f=>FOE[f].boss?FOE[f].one:FOE[f].n).join(', ')}</span></li>`).join('')}</ul><div class="row"><button class="btn" data-a="go">Back to battle</button><button class="btn q" data-a="menu">Main menu</button></div></div>`;
  else{const win=v=='win';o.innerHTML=`<div class="sheet" style="width:min(560px,100%)"><h2 style="font-size:clamp(34px,6vw,54px)">${win?'You held the line':'The bunker has fallen'}</h2><p style="margin:12px 0 0;font-size:20px">${win?'The final assault is broken.':`You made it to wave ${G.wave}.`} ${G.kills} zombies stopped, ${G.lost} of your men lost.</p><div class="row">${win?'<button class="btn" data-a="more">Keep fighting</button>':(store.get(SAVE)?'<button class="btn" data-a="load">Retry this wave</button>':'')}<button class="btn q" data-a="new">New battle</button><button class="btn q" data-a="menu">Main menu</button></div></div>`}
 }
 let tab='men';
@@ -1027,14 +1037,14 @@ function pause(v){if(G.phase!='fight')return;paused=v;levels();setAim(null);show
 function title(){paused=false;levels();$("#msg").style.opacity=0;txt($('#bpau'),'Pause');clearField();G=fresh();rekit();portraits();for(const [t,i] of [['mg',1],['rifle',1],['sniper',2],['rifle',2],['smg',2],['medic',1],['zook',2],['rifle',2]]){const u=recruit(t,i);u.x=tx(i,u.y);u.pose='stand'}crater(1310,740,40);crater(1420,800,34);crater(560,790,30);show('menu');size()}
 $('#bpau').onclick=e=>{audio();pause(!paused);e.currentTarget.blur()};
 const setSpd=()=>{speed=speed==1?2:1;txt($('#bspd'),speed+'x')};$('#bspd').onclick=e=>{audio();setSpd();e.currentTarget.blur()};
-const SND=['Sound on','Music off','Sound off'],setSnd=()=>{snd=(snd+1)%3;muted=snd==2;levels();txt($('#bsnd'),SND[snd]);store.set(PREF,{...(store.get(PREF)||{}),snd,muted})};$('#bsnd').onclick=e=>{audio();setSnd();e.currentTarget.blur()};
+const SND=['Sound on','Music off','Sound off'],setSnd=()=>{snd=(snd+1)%3;muted=snd==2;levels();txt($('#bsnd'),SND[snd]);store.set(PREF,{...(store.get(PREF)||{}),snd,muted})};$('#rush').onclick=e=>{audio();rush();e.currentTarget.blur()};$('#bsnd').onclick=e=>{audio();setSnd();e.currentTarget.blur()};
 const pt=e=>{mouse.x=e.clientX/S+camX;mouse.y=e.clientY/S+offY};let drag=null;
 cv.onpointerdown=e=>{audio();pt(e);drag={x:e.clientX,c:camX,m:0};try{cv.setPointerCapture(e.pointerId)}catch{}};
 cv.onpointermove=e=>{pt(e);if(drag){const d=e.clientX-drag.x;if(Math.abs(d)>8)drag.m=1;if(drag.m&&viewW<W-1){camX=clamp(drag.c-d/S,0,W-viewW);pills()}}};
 cv.onpointerup=e=>{pt(e);if(drag&&!drag.m){if(aim)strike(mouse.x,mouse.y);else for(let i=0;i<3;i++)if(mouse.y>680&&mouse.y<850&&Math.abs(mouse.x-tx(i,mouse.y))<46){G.rally=i;sfx('tick')}}drag=null};
 cv.oncontextmenu=e=>{e.preventDefault();setAim(null)};
 const held={};addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;held[e.key]=1;if(e.repeat||G.phase=='menu')return;const k=e.key.toLowerCase();
- if(keys[k-1]&&!paused){audio();deploy(keys[k-1])}else if(k=='q'&&!paused)call('mortar');else if(k=='e'&&!paused)call('air');else if(k=='f')setSpd();else if(k=='m')setSnd();else if(k==' '&&!e.target.closest?.('button')){e.preventDefault();pause(!paused)}else if(k=='escape')aim?setAim(null):pause(!paused)});
+ if(keys[k-1]&&!paused){audio();deploy(keys[k-1])}else if(k=='q'&&!paused)call('mortar');else if(k=='e'&&!paused)call('air');else if(k=='n'){audio();rush()}else if(k=='f')setSpd();else if(k=='m')setSnd();else if(k==' '&&!e.target.closest?.('button')){e.preventDefault();pause(!paused)}else if(k=='escape')aim?setAim(null):pause(!paused)});
 addEventListener('keyup',e=>{held[e.key]=0});
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(size,60)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.phase=='fight'&&!paused)pause(true);if(AC)(document.hidden?AC.suspend():AC.resume()).catch(()=>{})});
@@ -1052,7 +1062,7 @@ let nF=0,tF=0,was=0,tries=0;
 function pace(r){if(document.hidden||r>=.1||G.phase!="fight"){nF=tF=0;return}nF++;tF+=r;if(tF<2.5)return;const a=tF/nF;nF=tF=0;if(was){if(a>was*.92){qual=Math.min(1,qual+.2);fit()}was=0}else if(a>.0215&&qual>.65&&tries<3){tries++;was=a;qual-=.2;fit()}}
 {const p=store.get(PREF)||{};if(p.map)setMap(p.map);snd=SND[p.snd]?p.snd:p.muted?2:0;muted=snd==2;txt($('#bsnd'),SND[snd])}
 title();requestAnimationFrame(frame);
-const expose=()=>{if(location.hash=='#dev')window.dev={bake,pose,joint,get bodies(){return bodies},VS,BEAT,plan,vs,hurt,BOX,man,get art(){return art},get warm(){return warm},warmUp,prepare,get qual(){return qual},get parts(){return parts},blast,beat,TEMPO,spawn,mood,get audio(){return{AC,snd,mStep,mLvl}},get gases(){return gases},get G(){return G},step,effects,deploy,order,buy,begin,start,call,strike,setAim,gear,SQ,SQC,lv,rekit,get KIT(){return KITTED},get fires(){return fires},setMap,title,size,MAPS,get map(){return mapId},BAL,DIFF,MEN,FOE,CALL,UPS,slot,live,set diff(v){diff=v},tx,frame:draw,hud,show,stop(v=true){paused=v}}};expose();addEventListener('hashchange',expose);
+const expose=()=>{if(location.hash=='#dev')window.dev={bake,pose,joint,get bodies(){return bodies},VS,BEAT,plan,vs,hurt,BOX,man,get art(){return art},get warm(){return warm},warmUp,prepare,get qual(){return qual},get parts(){return parts},blast,beat,TEMPO,spawn,mood,get audio(){return{AC,snd,mStep,mLvl}},get gases(){return gases},get G(){return G},step,effects,deploy,order,buy,begin,rush,start,call,strike,setAim,gear,SQ,SQC,lv,rekit,get KIT(){return KITTED},get fires(){return fires},setMap,title,size,MAPS,get map(){return mapId},BAL,DIFF,MEN,FOE,CALL,UPS,slot,live,set diff(v){diff=v},tx,frame:draw,hud,show,stop(v=true){paused=v}}};expose();addEventListener('hashchange',expose);
 }
 </script>
 </body>
