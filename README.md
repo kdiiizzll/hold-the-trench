@@ -24,14 +24,14 @@ Download the repository and open `index.html` in a browser. There is nothing to 
 
 - **Dawn field:** open ground and evenly spaced trenches.
 - **Night woods:** soldiers can only shoot zombies that are close or lit up by a flare.
-- **Snowy village:** deep snow slows everyone, and some zombies come out of a ruined house behind the front trench.
+- **Snowy village:** deep snow slows everyone, and the front trench is a long way out.
 
 ## How a wave works
 
 1. Before each wave you see its order of attack: which zombies come first, second, third and so on.
 2. Call the soldier who beats each group before it arrives. The wrong soldiers do about a tenth of the damage.
 3. Supplies are tight, and each soldier type needs a few seconds before you can call it again, so you cannot fix a bad line-up at the last moment.
-4. After the wave your three best men stay. The others go back to camp and return half their cost, so every wave needs its own line-up.
+4. Your men stay in their trenches between waves and patch up a little. If every trench is full, the next man you call replaces one of your most common type.
 
 | Soldier | Beats |
 |---|---|

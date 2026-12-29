@@ -141,7 +141,7 @@ p{margin:0}
   <div id="pills"></div>
   <div id="top">
     <div class="tag"><b id="wv">Wave 1</b><div class="meter" id="wvm"><i></i></div></div>
-    <div class="tag"><b id="hq">Bunker 20</b><div class="meter" id="hqm"><i></i></div></div>
+    <div class="tag"><b id="hq">Bunker 12</b><div class="meter" id="hqm"><i></i></div></div>
     <div class="sp"></div>
     <button class="ib" id="bspd" title="Game speed (F)">1x</button>
     <button class="ib" id="bsnd" title="Sound and music (M)">Sound on</button>
@@ -228,7 +228,7 @@ const MAPS={
   sky:['#0c1526','#16263c','#2b465e','#4d6c80'],sun:[1190,250,40,'#e9efdf','#9fc0c855'],cl:['ink','moon'],hills:['#2c4658','#213848','#182b39'],town:'#152532',pane:'#c9853c',far:'#142330',
   gnd:['#46564f','#37453f','#28332f','#161d1d'],spots:['#0f181a22','#0b12142e','#6c826f1c','#8fa58a14','#1d2c2436'],pool:['#141d20','#4c6877','#9fb9bd'],grass:['#4e6150','#26342c'],fore:['#0b1112','#121b1a'],bark:'#141c1d',trees:[[540,692,230],[835,680,190],[1120,690,250],[1290,676,180],[1480,694,260],[250,672,170]],
   rim:'#6d6a50',dirt:['#1d2522','#33403a','#12181a','#4c5a4e'],hole:['#5a6a5a55','#0f1516','#26302c','#10171788'],mist:'haze',pines:1},
- snow:{n:'Snowy village',d:'Deep snow slows everyone. From wave 3, some zombies come out of the ruined house behind the front trench.',tr:[360,640,1200],size:1.02,slow:.88,door:{x:930,y:704,from:3,share:.2},tip:'Deep snow slows everyone down. Keep an eye on that ruined house.',
+ snow:{n:'Snowy village',d:'Deep snow slows everyone, zombies and soldiers alike. The front trench is a long way out.',tr:[360,640,1200],size:1.02,slow:.88,tip:'Deep snow slows everyone down. Call your men early.',
   sky:['#5f7787','#8fa5ae','#cfd0c9','#f0d9c0'],sun:[1330,566,28,'#fff4e2','#f7dcbb99'],cl:['slate','white'],hills:['#bcc9cd','#a3b3b9','#8c9ea5'],town:'#7e9098',pane:'#e6a552',far:'#7b8b91',
   gnd:['#dfe6e6','#e9eded','#cdd8dc','#9fb0b8'],spots:['#ffffff2c','#b3c4cc2e','#9db1bb26','#ffffff40','#8ea4b01c'],pool:['#8fa3ad','#b9cdd6','#e6f1f4'],grass:['#8a8a6c','#6d705c'],fore:['#3f4a4c','#566266'],bark:'#4a4238',trees:[[250,680,150],[1120,684,170]],
   rim:'#e9eff0',dirt:['#ffffff','#dfe8ea','#8a7a60','#b9c8ce'],hole:['#ffffff88','#5b5041','#857762','#6f634f77'],mist:'white',town2:1,white:1}
@@ -266,7 +266,7 @@ function rekit(){for(const [k,e] of art)if(k[0]=='u'){artN-=e.n;art.delete(k)}KI
 const DIFF=[{n:'Recruit',m:.88,inc:1.1,hp:.94,pay:1.1},{n:'Regular',m:1,inc:1,hp:1,pay:1},{n:'Veteran',m:1.1,inc:.95,hp:1.05,pay:.9}];
 const LAST=15;
 /* balance knobs: horde size (b0+b1*wave+b2*wave^2), zombie health and speed growth, income */
-const BAL={med:3,b0:26,b1:5.3,b2:.22,hp:.12,spd:1.35,pay:.3,inc:2.6,incw:.35,bonus:50,bonusw:14,dmg:1.15,lead:9,gap:17,gapw:.25,back:.5,stay:3,off:.12,hq:12};
+const BAL={med:3,b0:21,b1:7.4,b2:.22,hp:.12,spd:1.35,pay:.3,inc:2.6,incw:.35,bonus:50,bonusw:14,dmg:1.15,lead:9,gap:17,gapw:.25,off:.12,hq:12};
 
 /* ---------- state ---------- */
 let G,diff=1,speed=1,paused=false,aim=null,mouse={x:900,y:760},shake=0,camX=0,muted=false;
@@ -793,10 +793,13 @@ function spawn(type,x,y){const D=FOE[type],hp=D.hp*(D.boss&&G.wave<LAST?.65:1)*(
 /* ---------- player actions ---------- */
 const live=i=>G.men.filter(u=>!u.dead&&u.tr==i);
 function slot(i){const used=new Set(live(i).map(u=>u.sl));for(const k of [2,3,1,4,0,5])if(!used.has(k))return k;return -1}
+/* trenches full: the greenest man of the most common other type makes room, so the right soldier can always be called */
+function relieve(type){const n={};for(const u of G.men)n[u.type]=(n[u.type]||0)+1;const u=G.men.filter(u=>u.type!=type).sort((a,b)=>n[b.type]-n[a.type]||rank(a)-rank(b)||a.kills-b.kills)[0];if(!u)return;
+ const i=u.tr;G.men.splice(G.men.indexOf(u),1);u.dir=-1;u.pose='run';u.tr=null;u.rl=0;u.v0=R(210,300);G.away.push(u);return i}
 function deploy(type){
  const D=MEN[type];if(G.phase!='fight'&&G.phase!='shop')return;if(G.wave+(G.phase=='shop')<D.wave)return no();
  if(G.cds[type]>0)return no();if(G.sup<D.cost)return no('Not enough supplies yet.');
- let i=[G.rally,0,1,2].find(k=>slot(k)>=0);if(i==null)return no('Every trench is full.');
+ let i=[G.rally,0,1,2].find(k=>slot(k)>=0);if(i==null){i=relieve(type);if(i==null)return no('Every trench is full.')}
  G.sup-=D.cost;if(G.phase=='fight')G.cds[type]=D.wait;recruit(type,i);sfx('go',200)}
 function recruit(type,i,x=-20,kills=0){const D=KITTED[type],k=slot(i);if(k<0)return;const hp=D.hp*(1+.18*G.up.body);const u={side:'us',type,tr:i,sl:k,x,y:sy(k),hp,max:hp,dir:1,cd:R(.1,.5),bl:0,ph:0,rec:0,flash:0,sup:0,kills,nc:R(1,4),hc:0,at:.6,pose:'run'};G.men.push(u);return u}
 function order(i,d){const j=i+d;if(!TR[j])return;let n=0;for(const u of live(i).sort((a,b)=>b.hp-a.hp)){const k=slot(j);if(k<0)break;u.tr=j;u.sl=k;u.y=sy(k);n++}n?sfx('go',TR[i].x):no(live(i).length?'That trench is full.':'')}
@@ -831,12 +834,8 @@ function begin(){G.wave++;G.queue=G.next||plan(G.wave);G.push=G.queue.p||[];G.ne
  const hint={1:'Runners come second. Get an assault trooper up before they do.',2:'New: machine gunner. Nothing clears a crowd of shamblers faster.',3:'Watch the order of attack at the top and call the right men early.',4:'New: sniper. He is the answer to bombers.',5:'New: bazooka. Diggers tunnel under your fire, so have assault troopers waiting.',6:'New: airstrike. Dead gunners shoot back. Snipers outrange them.',7:'Brutes! Have a bazooka in place before they arrive.',8:'Howlers whip the dead into a sprint. Riflemen drop them quickest.',9:'Gas zombies burst into poison. Riflemen stop them at a distance.',10:'The Iron General is coming. Save up for bazookas.',15:'The Iron General is back, with everything they have left.'}
 [G.wave];
  say(G.wave==LAST?'Final assault':'Wave '+G.wave,(hint||'Here they come.')+(G.wave==1&&viewW<W-150?' Drag the field to look around.':''),3.6);sfx('whistle');cards()}
-/* everyone but the best few goes back to camp and part of the cost returns, so each wave needs its own line-up */
-function refit(){
- const l=[...G.men].sort((a,b)=>rank(b)-rank(a)||b.kills-a.kills),go=l.slice(BAL.stay);let s=0;for(const u of go){s+=MEN[u.type].cost*BAL.back;u.dir=-1;u.pose='run';u.tr=null;u.rl=0;u.v0=R(210,300);G.away.push(u)}
- G.men=l.slice(0,BAL.stay);for(const u of G.men)u.hp=Math.min(u.max,u.hp+u.max*.4);G.sup+=G.back=Math.round(s)}
 function cleared(){
- const clean=!G.breach,got=BAL.med+(G.wave/4|0)+(clean?1:0);G.med+=got;G.slow=.9;G.phase='shop';setAim(null);refit();
+ const clean=!G.breach,got=BAL.med+(G.wave/4|0)+(clean?1:0);G.med+=got;G.slow=.9;G.phase='shop';setAim(null);for(const k in MEN)G.cds[k]=0;for(const u of G.men)u.hp=Math.min(u.max,u.hp+u.max*.4);
  G.sup+=BAL.bonus+G.wave*BAL.bonusw;G.next=plan(G.wave+1);prepare();G.got=got;G.clean=clean;save();sfx('medal');setTimeout(()=>{if(G.phase=='shop')show(G.wave==LAST?'win':'shop')},calm?0:1100)}
 function lose(){if(G.phase!='fight')return;G.phase='over';setAim(null);const p=store.get(PREF)||{};store.set(PREF,best(p,G.wave));for(let i=0;i<6;i++)setTimeout(()=>blast(R(20,150),R(680,800),90),i*170);setTimeout(()=>show('over'),1500)}
 const bestOf=(p,id)=>p.bests?.[id]||(id=='field'&&p.best)||0,best=(p,w)=>({...p,bests:{...p.bests,[mapId]:Math.max(bestOf(p,mapId),w)}});
@@ -848,7 +847,7 @@ function resume(){const s=store.get(SAVE);if(!s||s.v!=1)return start();setMap(s.
 /* ---------- simulation ---------- */
 function step(dt){
  for(const k in G.cds)if(G.phase=='fight')G.cds[k]=Math.max(0,G.cds[k]-dt);
- if(G.phase=='fight'){G.t+=dt;G.sup+=dt*(BAL.inc+G.wave*BAL.incw)*(1+.18*G.up.supply)*DIFF[G.diff].inc;while(G.queue.length&&G.queue[0].t<=G.t){const k=G.queue.shift().k,o=M.door;if(o&&G.wave>=o.from&&(k=='grunt'||k=='storm')&&Math.random()<o.share){spawn(k,o.x+R(-8,8),o.y+R(0,8));dirt(o.x,o.y,6,110);if(!G.doorSaid){G.doorSaid=1;say('','They\'re coming out of the ruined house!')}}else spawn(k)}}
+ if(G.phase=='fight'){G.t+=dt;G.sup+=dt*(BAL.inc+G.wave*BAL.incw)*(1+.18*G.up.supply)*DIFF[G.diff].inc;while(G.queue.length&&G.queue[0].t<=G.t){spawn(G.queue.shift().k)}}
  look(dt);if(G.phase=='fight'&&G.wave==1&&M.tip&&!G.tip&&G.t>5){G.tip=1;say('',M.tip,4)}
  const chiefs=G.foes.filter(f=>f.type=='boss');
  for(const u of G.foes){if(u.dead)continue;u.led=u.type!='boss'&&chiefs.some(b=>Math.abs(b.x-u.x)<170);tick(u,dt);foe(u,dt);if(G.phase=='over')break}
@@ -1015,7 +1014,7 @@ let tab='men';
 function squad(){return Object.keys(MEN).map(k=>{const l=lv(k),u=SQ[k][l],c=SQC[l],lock=G.wave+1<MEN[k].wave;return `<button class="up sq" data-q="${k}" ${lock||!u||c>G.med?'disabled':''}><canvas width="160" height="120" data-f="${k}"></canvas><div><b>${MEN[k].n}</b><strong>${u?u.n:'Fully equipped'}</strong><span>${u?u.d:SQ[k].map(x=>x.n).join(', ')+'.'}</span><div class="pips">${[0,1,2].map(i=>`<i class="${i<l?'y':''}"></i>`).join('')}<em>${lock?'Unlocks wave '+MEN[k].wave:u?c+' medals':'Complete'}</em></div></div></button>`}).join('')}
 function gear(k){const l=lv(k),c=SQC[l];if(c==null||c>G.med||G.wave+1<MEN[k].wave)return no();G.med-=c;const was=KITTED[k].hp;G.sq[k]++;rekit();const f=KITTED[k].hp/was;if(f!=1)for(const u of G.men)if(u.type==k){u.max*=f;u.hp*=f}portraits();sfx('medal');save();shop();hud()}
 function shop(){
- $('#ov').innerHTML=`<div class="sheet"><div class="hd"><div><h2>${G.wave?`Wave ${G.wave} held`:'Before the first attack'}</h2><p>${G.wave?`${G.back?`Your men went back to camp and ${G.back} supplies came back. `:''}${G.men.length?'Your best stay on. ':''}${G.clean?'Nobody got through, so you earned a bonus medal.':''}`:'Every kind of zombie has one soldier who beats it. The wrong men barely scratch it.'}</p></div>${G.wave?`<div class="med">${G.med} medal${G.med==1?'':'s'} to spend</div>`:''}</div>
+ $('#ov').innerHTML=`<div class="sheet"><div class="hd"><div><h2>${G.wave?`Wave ${G.wave} held`:'Before the first attack'}</h2><p>${G.wave?`${G.men.length?'Your men patch up and hold their trenches. ':''}${G.clean?'Nobody got through, so you earned a bonus medal.':''}`:'Every kind of zombie has one soldier who beats it. The wrong men barely scratch it.'}</p></div>${G.wave?`<div class="med">${G.med} medal${G.med==1?'':'s'} to spend</div>`:''}</div>
  <p class="sub">Wave ${G.wave+1}: order of attack</p><ol class="ord">${G.next.p.map(p=>`<li><canvas width="96" height="96"></canvas><b>${named(p.k,p.n)}</b><span>Call ${BEAT[p.k].filter(k=>G.wave+1>=MEN[k].wave).map(k=>MEN[k].n.toLowerCase()).join(' or ')}</span><small>${WHY[p.k]}</small></li>`).join('')}</ol>
  ${G.wave?`<div class="row seg" role="group" aria-label="Upgrade type"><button data-tab="men" aria-pressed="${tab=='men'}">Soldiers</button><button data-tab="army" aria-pressed="${tab=='army'}">Whole army</button></div>
  <div class="ups ${tab=='men'?'sqs':''}">${tab=='men'?squad():Object.entries(UPS).map(([k,u])=>{const l=G.up[k],c=u.c[l];return `<button class="up" data-u="${k}" ${c==null||c>G.med?'disabled':''}><b>${u.n}</b><span>${u.d}</span><div class="pips">${[0,1,2].map(i=>`<i class="${i<l?'y':''}"></i>`).join('')}<em>${c==null?'Complete':c+(c==1?' medal':' medals')}</em></div></button>`}).join('')}</div>`:''}
